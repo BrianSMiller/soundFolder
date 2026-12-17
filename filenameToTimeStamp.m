@@ -9,10 +9,19 @@ function timeStamp = filenameToTimeStamp(fileName,timeStampFormat)
 % for example, 'yyyy-mm-dd_HH-MM-SS'. Milliseconds are FFF, as in DATENUM
 % (e.g. 'yyyymmdd_HHMMSS_FFF' for PAMGuard's INV_20190119_021358_256.wav);
 % the older 'fff' is read the same way.
+% The special format 'sonovault' reads Sono.Vault recordings as written by
+% the instrument (YYMMDDHH.D24\DDHHMMSS.WAV); see sonoVaultTimeStamp.
 % This function is part of the soundFolder package.
 % See also: wavFolderInfo, audioread, readTimeStamp
 if nargin==0
     test
+    return
+end
+
+% Sono.Vault recorders split the date between the folder name and the file
+% name, so this one format needs the whole path.
+if strcmpi(timeStampFormat,'sonovault')
+    timeStamp = sonoVaultTimeStamp(fileName);
     return
 end
 
@@ -91,6 +100,32 @@ print(fname,form);
 assert(abs(filenameToTimeStamp(fname,form) - datenum(2019,1,19,2,13,58.256)) < 1e-9, ...
     'Milliseconds should be read from the file name');
 
+% Sono.Vault: year and month from the folder, day and time from the file
+fname = 'W:\KOMBI004\26082522.D24\26064304.WAV';
+form = 'sonovault';
+print(fname,form);
+assert(abs(filenameToTimeStamp(fname,form) - datenum(2026,8,26,6,43,4)) < 1e-9, ...
+    'Sono.Vault: day and time should come from the file name');
+
+% Sono.Vault folder that runs past the end of a month
+fname = 'W:\KOMBI004\26083122.D24\01064304.WAV';
+print(fname,form);
+assert(abs(filenameToTimeStamp(fname,form) - datenum(2026,9,1,6,43,4)) < 1e-9, ...
+    'Sono.Vault: a file dated before its folder belongs to the next month');
+
+% Sono.Vault folder that runs past the end of a year (forward slashes too)
+fname = '/mnt/whalesong/KOMBI004/26123122.D24/01064304.WAV';
+print(fname,form);
+assert(abs(filenameToTimeStamp(fname,form) - datenum(2027,1,1,6,43,4)) < 1e-9, ...
+    'Sono.Vault: December should roll over into January of the next year');
+
+% Sono.Vault format needs the folder: a bare file name is an error
+try
+    filenameToTimeStamp('26064304.WAV','sonovault');
+    error('filenameToTimeStamp:test','Sono.Vault: a bare file name should be an error');
+catch err
+    assert(strcmp(err.identifier,'sonoVaultTimeStamp:notSonoVault'), err.message);
+end
 
 function print(fname,form)
 fprintf('%38s:\t %s\t %s\n',...

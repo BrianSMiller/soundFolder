@@ -32,6 +32,8 @@ forms = {
     'yymmddHHMMSS';        % SoundTrap         e.g. 7387.230316070749.wav
     'yyyymmddTHHMMSS';     % Jasco AMAR G4     e.g. AMAR897.20210722T084721Z.wav
     };
+% Also recognised, from the folder and file name together (see below):
+%   'sonovault'            % Sono.Vault        e.g. 26082522.D24\26064304.WAV
 
 % If a folder, use the first WAV file found
 if isfolder(fileName) && exist(fileName, 'dir') == 7
@@ -41,6 +43,17 @@ if isfolder(fileName) && exist(fileName, 'dir') == 7
         return;
     end
     fileName = d(1).name;
+end
+
+% Sono.Vault: the date is split between the folder and the file name, so
+% it is recognised from the path, not from the list of formats above.
+try
+    timestamp     = sonoVaultTimeStamp(fileName);
+    form          = 'sonovault';
+    allTimestamps = timestamp;
+    allForms      = {form};
+    return;
+catch
 end
 
 % Try each format
